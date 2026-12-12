@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vreme Pulfero</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#257de0">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vreme">
+<style>
+:root{
+  color-scheme: light;
+  --page:#f4f6f8; --surface:#ffffff; --surface-2:#f1f3f5;
+  --ink:#191919; --ink-2:#666666;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,.10);
+  --accent:#257de0; --accent-soft:rgba(37,125,224,.10);
+  --warn-bg:#fff4d6; --warn-ink:#5c4300;
+  --radius:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --page:#0b0b0b; --surface:#191919; --surface-2:#222222;
+    --ink:#efefef; --ink-2:#9c9c9c;
+    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10);
+    --accent:#338ced; --accent-soft:rgba(51,140,237,.14);
+    --warn-bg:#3a2f10; --warn-ink:#f3dfa0;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:64px}
+body{margin:0; background:var(--page); color:var(--ink);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+button,select,input,textarea{font:inherit; color:inherit}
+
+.top{position:sticky; top:0; z-index:20; background:var(--surface);
+  border-bottom:1px solid var(--border); display:flex; align-items:center;
+  gap:16px; padding:10px 20px; flex-wrap:wrap}
+.brand{display:flex; flex-direction:column; line-height:1.2; margin-right:auto}
+.brand strong{font-size:17px}
+.brand span{font-size:12px; color:var(--ink-2)}
+.top nav{display:flex; gap:4px; overflow-x:auto; max-width:100%; scrollbar-width:none}
+.top nav::-webkit-scrollbar{display:none}
+.top nav a{padding:6px 12px; border-radius:999px; text-decoration:none; color:var(--ink);
+  white-space:nowrap; font-size:14px}
+.top nav a:hover{background:var(--surface-2)}
+
+main{max-width:1100px; margin:0 auto; padding:20px 16px 60px}
+section{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:20px; margin-bottom:20px}
+.sec-head{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:14px}
+.sec-head h2{margin:0; font-size:19px}
+.sec-head .meta{color:var(--ink-2); font-size:13px; margin-right:auto}
+h3{font-size:15px; margin:22px 0 8px}
+.note{color:var(--ink-2); font-size:13px; margin:8px 0 0}
+.empty{color:var(--ink-2); padding:18px 0; margin:0}
+.err{background:var(--warn-bg); color:var(--warn-ink); padding:10px 12px; border-radius:8px; margin:0 0 12px}
+.demo-banner{background:var(--warn-bg); color:var(--warn-ink); padding:8px 12px; border-radius:8px;
+  margin:0 0 14px; font-weight:600}
+
+.btn{border:1px solid var(--border); background:var(--surface); border-radius:8px; padding:6px 12px; cursor:pointer}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent); border-color:transparent; color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.small{padding:4px 9px; font-size:13px}
+select,input[type=text],input[type=password],textarea{border:1px solid var(--border); background:var(--surface);
+  border-radius:8px; padding:6px 9px}
+.controls{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0 0 12px}
+.controls label{font-size:13px; color:var(--ink-2); display:flex; gap:6px; align-items:center}
+
+/* Postaja */
+.hero{display:flex; align-items:flex-end; gap:22px; flex-wrap:wrap; margin:4px 0 18px}
+.hero .big{font-size:64px; font-weight:600; line-height:1}
+.hero .big small{font-size:26px; font-weight:500; color:var(--ink-2)}
+.hero .side{color:var(--ink-2); font-size:14px; padding-bottom:6px}
+.hero .side b{color:var(--ink); font-weight:600}
+.mod{border-top:1px solid var(--border); padding-top:12px; margin-top:14px}
+.mod-title{display:flex; gap:10px; align-items:baseline; flex-wrap:wrap}
+.mod-title b{font-size:15px}
+.mod-title span{color:var(--ink-2); font-size:12.5px}
+.tiles{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:10px}
+.tile{background:var(--surface-2); border-radius:10px; padding:10px 12px}
+.tile .l{font-size:12.5px; color:var(--ink-2)}
+.tile .v{font-size:22px; font-weight:600; margin-top:2px}
+.tile .v small{font-size:13px; font-weight:500; color:var(--ink-2)}
+.tile .s{font-size:12px; color:var(--ink-2); margin-top:1px}
+ol.steps{margin:8px 0 12px; padding-left:20px}
+ol.steps li{margin:4px 0}
+
+/* Graf */
+.chart{position:relative}
+.chart svg{display:block; width:100%; height:auto; overflow:visible}
+.chart .tip{position:absolute; pointer-events:none; background:var(--surface); border:1px solid var(--border);
+  border-radius:8px; padding:6px 9px; font-size:12.5px; box-shadow:0 4px 14px rgba(0,0,0,.12);
+  white-space:nowrap; display:none; z-index:2}
+.chart .tip b{display:block; font-size:14px}
+.chart .tip span{color:var(--ink-2)}
+.chart text{font:11.5px system-ui,-apple-system,"Segoe UI",sans-serif; fill:var(--ink-2); font-variant-numeric:tabular-nums}
+details.tbl{margin-top:6px; font-size:13px}
+details.tbl summary{cursor:pointer; color:var(--ink-2)}
+details.tbl .scroll{max-height:260px; overflow:auto; margin-top:6px}
+
+table{border-collapse:collapse; width:100%}
+th,td{padding:6px 10px; text-align:left; border-bottom:1px solid var(--grid); vertical-align:top}
+thead th{font-size:12.5px; color:var(--ink-2); font-weight:600; white-space:nowrap}
+td.num{text-align:right; font-variant-numeric:tabular-nums}
+
+/* Napoved */
+.tabs{display:flex; gap:4px; flex-wrap:wrap; margin-bottom:14px; border-bottom:1px solid var(--border)}
+.tabs button{border:0; background:none; padding:8px 12px; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px}
+.tabs button[aria-selected=true]{border-bottom-color:var(--accent); font-weight:600}
+.scroll-x{overflow-x:auto}
+table.fc{min-width:760px}
+table.fc th[scope=row]{position:sticky; left:0; background:var(--surface); font-weight:600; white-space:nowrap}
+table.fc td{text-align:center; white-space:nowrap}
+table.fc .ic{font-size:22px; line-height:1.1}
+table.fc .t b{font-weight:600}
+table.fc .t span{color:var(--ink-2)}
+table.fc .p{font-size:12.5px; color:var(--ink-2)}
+table.fc .p.wet{color:var(--ink)}
+.frame-wrap{border:1px solid var(--border); border-radius:10px; overflow:hidden; background:#fff}
+.frame-wrap iframe{display:block; width:100%; height:720px; border:0}
+.frame-bar{display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:8px; font-size:13px; color:var(--ink-2)}
+
+/* Modeli */
+.mc-view{background:var(--surface-2); border-radius:10px; padding:8px; text-align:center; min-height:200px}
+.mc-view img{max-width:100%; height:auto; border-radius:6px; background:#fff}
+.mc-hours{display:flex; gap:10px; align-items:center; margin:0 0 12px}
+.mc-hours input[type=range]{flex:1; accent-color:var(--accent)}
+.mc-hours output{min-width:140px; font-weight:600; font-variant-numeric:tabular-nums}
+
+/* Na ta dan */
+.day-title{font-size:26px; font-weight:600; margin:0 0 4px}
+textarea{width:100%; min-height:120px; font-family:ui-monospace,Consolas,monospace; font-size:13px}
+pre.sample{background:var(--surface-2); padding:10px 12px; border-radius:8px; overflow:auto; font-size:12.5px; margin:8px 0}
+details.box{border:1px solid var(--border); border-radius:10px; padding:10px 14px; margin-top:16px}
+details.box > summary{cursor:pointer; font-weight:600}
+
+dialog{border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--ink);
+  max-width:560px; width:calc(100% - 32px); padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin-top:0; font-size:17px}
+dialog label{display:block; font-size:13px; color:var(--ink-2); margin-top:10px}
+dialog input{width:100%; margin-top:3px}
+dialog .row{display:flex; gap:8px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap}
+footer{max-width:1100px; margin:0 auto; padding:0 16px 40px; color:var(--ink-2); font-size:12.5px}
+@media (max-width:600px){
+  section{padding:14px}
+  .hero .big{font-size:52px}
+  .frame-wrap iframe{height:560px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <strong>Vreme Pulfero</strong>
+    <span>Podbonesec · 184 m · <span id="today"></span></span>
+  </div>
+  <button class="btn small primary" id="install" hidden>Namesti aplikacijo</button>
+  <nav>
+    <a href="#postaja">Postaja</a>
+    <a href="#napoved">Napoved</a>
+    <a href="#modeli">Modeli</a>
+    <a href="#sneg">Meja sneženja</a>
+    <a href="#nekoc">Na ta dan</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============ POSTAJA ============ -->
+<section id="postaja">
+  <div class="sec-head">
+    <h2>Moja postaja</h2>
+    <span class="meta" id="st-meta">Netatmo</span>
+    <button class="btn small" id="st-refresh" hidden>Osveži</button>
+    <button class="btn small" id="st-settings">Nastavitve</button>
+  </div>
+  <div id="st-body"></div>
+  <div id="st-chart-wrap" hidden>
+    <h3 id="st-chart-title">Potek meritev</h3>
+    <div class="controls">
+      <label>Meritev <select id="st-measure"></select></label>
+      <label>Obdobje
+        <select id="st-range">
+          <option value="0">24 ur</option>
+          <option value="1" selected>7 dni</option>
+          <option value="2">30 dni</option>
+          <option value="3">1 leto</option>
+        </select>
+      </label>
+    </div>
+    <div class="chart" id="st-chart"></div>
+  </div>
+</section>
+
+<!-- ============ NAPOVED ============ -->
+<section id="napoved">
+  <div class="sec-head">
+    <h2>Napoved za Pulfero</h2>
+    <span class="meta" id="fc-meta"></span>
+  </div>
+  <div class="tabs" role="tablist" id="fc-tabs">
+    <button role="tab" aria-selected="true" data-tab="modeli">Primerjava modelov</button>
+    <button role="tab" aria-selected="false" data-tab="ilmeteo">IlMeteo</button>
+    <button role="tab" aria-selected="false" data-tab="3b">3B Meteo</button>
+    <button role="tab" aria-selected="false" data-tab="arpa">ARPA FVG</button>
+  </div>
+  <div data-panel="modeli">
+    <div id="fc-body"><p class="empty">Nalagam napoved …</p></div>
+    <p class="note">Vsaka vrstica je en vremenski model za točko Pulfero (46,17° S, 13,48° V). Zgoraj najvišja / najnižja
+      dnevna temperatura, spodaj dnevna količina padavin in novega snega. Vir: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+  </div>
+  <div data-panel="ilmeteo" hidden>
+    <div class="frame-bar"><span>Stran ilmeteo.it, prikazana v okvirju.</span>
+      <a href="https://www.ilmeteo.it/meteo/pulfero" target="_blank" rel="noopener">Odpri v novem zavihku ↗</a></div>
+    <div class="frame-wrap"><iframe data-src="https://www.ilmeteo.it/meteo/pulfero" title="IlMeteo – Pulfero"
+      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms" referrerpolicy="no-referrer"></iframe></div>
+  </div>
+  <div data-panel="3b" hidden>
+    <div class="frame-bar"><span>Stran 3bmeteo.com, prikazana v okvirju.</span>
+      <a href="https://www.3bmeteo.com/meteo/pulfero" target="_blank" rel="noopener">Odpri v novem zavihku ↗</a></div>
+    <div class="frame-wrap"><iframe data-src="https://www.3bmeteo.com/meteo/pulfero" title="3B Meteo – Pulfero"
+      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms" referrerpolicy="no-referrer"></iframe></div>
+  </div>
+  <div data-panel="arpa" hidden>
+    <div class="frame-bar"><span>Stran meteo.fvg.it (OSMER – ARPA FVG), prikazana v okvirju.</span>
+      <a href="https://www.meteo.fvg.it/home.php" target="_blank" rel="noopener">Odpri v novem zavihku ↗</a></div>
+    <div class="frame-wrap"><iframe data-src="https://www.meteo.fvg.it/home.php" title="ARPA FVG – napoved"
+      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms" referrerpolicy="no-referrer"></iframe></div>
+  </div>
+</section>
+
+<!-- ============ MODELI ============ -->
+<section id="modeli">
+  <div class="sec-head">
+    <h2>Modelske karte GFS</h2>
+    <span class="meta">Meteociel</span>
+    <a href="https://www.meteociel.fr/modeles/gfse_cartes.php" target="_blank" rel="noopener" style="font-size:13px">Odpri Meteociel ↗</a>
+  </div>
+  <div class="controls">
+    <label>Karta <select id="mc-mode"></select></label>
+    <label>Tek modela <select id="mc-run"></select></label>
+    <button class="btn small" id="mc-prev" aria-label="Prejšnji termin">‹</button>
+    <button class="btn small" id="mc-play">▶ Animacija</button>
+    <button class="btn small" id="mc-next" aria-label="Naslednji termin">›</button>
+  </div>
+  <div class="mc-hours">
+    <input type="range" id="mc-hour" min="0" value="3" aria-label="Termin napovedi">
+    <output id="mc-out"></output>
+  </div>
+  <div class="mc-view">
+    <img id="mc-img" alt="Modelska karta GFS">
+    <p class="empty" id="mc-msg" hidden>Ta karta za izbrani termin (še) ni na voljo.</p>
+  </div>
+</section>
+
+<!-- ============ SNEG ============ -->
+<section id="sneg">
+  <div class="sec-head">
+    <h2>Meja sneženja</h2>
+    <span class="meta">neurje.si</span>
+    <a href="https://neurje.si/snow-map/" target="_blank" rel="noopener" style="font-size:13px">Odpri neurje.si ↗</a>
+  </div>
+  <div class="frame-wrap"><iframe src="https://neurje.si/weatherwebsite/snow-map/?view=alps" title="Zemljevid meje sneženja – neurje.si"
+    loading="lazy" referrerpolicy="no-referrer"></iframe></div>
+  <h3>Ničta izoterma nad Pulferom – naslednjih 7 dni</h3>
+  <div class="chart" id="fz-chart"><p class="empty">Nalagam …</p></div>
+  <p class="note">Višina, na kateri je temperatura 0 °C (v metrih nad morjem). Meja sneženja je praviloma 200–400 m nižje,
+    ob močnih padavinah tudi več. Vir: Open-Meteo.</p>
+</section>
+
+<!-- ============ NA TA DAN ============ -->
+<section id="nekoc">
+  <div class="sec-head">
+    <h2>Na ta dan nekoč</h2>
+    <span class="meta" id="h-meta"></span>
+  </div>
+  <div class="controls">
+    <button class="btn small" id="h-prev" aria-label="Prejšnji dan">‹</button>
+    <select id="h-day" aria-label="Dan"></select>
+    <select id="h-month" aria-label="Mesec"></select>
+    <button class="btn small" id="h-next" aria-label="Naslednji dan">›</button>
+    <button class="btn small" id="h-today">Danes</button>
+  </div>
+  <p class="day-title" id="h-title"></p>
+
+  <h3>Moji zapisi</h3>
+  <div id="h-body"></div>
+  <div id="h-chart-wrap" hidden>
+    <div class="controls" style="margin-top:14px">
+      <label>Primerjava po letih <select id="h-col"></select></label>
+    </div>
+    <div class="chart" id="h-chart"></div>
+  </div>
+
+  <div id="h-na-wrap" hidden>
+    <h3>Postaja Netatmo na ta dan</h3>
+    <div id="h-na"></div>
+  </div>
+
+  <details class="box" id="h-import">
+    <summary>Uvoz in urejanje zapisov</summary>
+    <p class="note">Prilepi podatke neposredno iz Excela (označi celice, kopiraj, prilepi spodaj) ali izberi datoteko CSV.
+      Prva vrstica so imena stolpcev, v prvem stolpcu je datum (npr. 12.12.2015 ali 2015-12-12). Ostali stolpci so poljubni –
+      prikažejo se takšni, kot so zapisani.</p>
+    <pre class="sample">Datum;Tmin;Tmax;Padavine mm;Sneg cm;Opombe
+12.12.2015;-1,5;6,2;0;0;jasno, slana
+12.12.2016;2,0;8,4;12,5;0;dež ves dan</pre>
+    <textarea id="h-paste" placeholder="Sem prilepi podatke …"></textarea>
+    <div class="controls" style="margin-top:10px">
+      <button class="btn primary" id="h-do-import">Uvozi prilepljeno</button>
+      <label class="btn">Izberi datoteko CSV <input type="file" id="h-file" accept=".csv,.txt,.tsv" hidden></label>
+      <button class="btn" id="h-export">Izvozi vse (CSV)</button>
+      <button class="btn" id="h-clear">Izbriši vse zapise</button>
+    </div>
+    <p class="note" id="h-import-msg"></p>
+    <p class="note">Zapisi se hranijo v tem brskalniku na tej napravi. Za prenos na drugo napravo uporabi »Izvozi vse« in tam ponovno uvozi.</p>
+  </details>
+</section>
+
+</main>
+
+<footer>
+  Podatki: Netatmo (lastna postaja) · Open-Meteo · Meteociel · neurje.si · IlMeteo · 3B Meteo · ARPA FVG – OSMER.
+  Zunanje vsebine pripadajo svojim avtorjem.
+</footer>
+
+<dialog id="dlg">
+  <h3>Povezava s postajo Netatmo</h3>
+  <p class="note" style="margin-top:0">Enkratna nastavitev. Ključi se shranijo samo v tem brskalniku na tej napravi.</p>
+  <ol class="steps">
+    <li>Odpri <a href="https://dev.netatmo.com/apps/" target="_blank" rel="noopener">dev.netatmo.com/apps</a> in se prijavi z istim računom kot v aplikaciji Netatmo.</li>
+    <li>Klikni <b>Create</b> in ustvari aplikacijo (ime in opis sta poljubna).</li>
+    <li>Na strani aplikacije najdeš <b>Client ID</b> in <b>Client secret</b>.</li>
+    <li>Pod <b>Token generator</b> izberi obseg <code>read_station</code>, klikni <b>Generate Token</b> in kopiraj <b>Refresh Token</b>.</li>
+    <li>Vse tri vrednosti prilepi spodaj.</li>
+  </ol>
+  <label>Client ID <input type="text" id="na-id" autocomplete="off" spellcheck="false"></label>
+  <label>Client secret <input type="password" id="na-secret" autocomplete="off"></label>
+  <label>Refresh token <input type="password" id="na-refresh" autocomplete="off"></label>
+  <div class="row">
+    <button class="btn" id="na-forget">Odstrani ključe</button>
+    <button class="btn" id="na-cancel">Prekliči</button>
+    <button class="btn primary" id="na-save">Shrani in poveži</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-install">
+  <h3>Namestitev na telefon</h3>
+  <p><b>iPhone / iPad:</b> stran odpri v Safariju, tapni gumb <b>Deli</b> (kvadrat s puščico navzgor) in izberi <b>Dodaj na začetni zaslon</b>.</p>
+  <p><b>Android:</b> v brskalniku odpri meni (tri pike) in izberi <b>Namesti aplikacijo</b> oziroma <b>Dodaj na začetni zaslon</b>.</p>
+  <p class="note">Aplikacija se nato odpira z ikono kot vse druge. Ključe postaje in zapise vnesi v nameščeni aplikaciji – hrani jih ločeno od brskalnika.</p>
+  <div class="row"><button class="btn primary" id="install-close">V redu</button></div>
+</dialog>
+
+<script>
+'use strict';
+/* ===================== NASTAVITVE KRAJA ===================== */
+const PLACE = { name:'Pulfero', lat:46.174, lon:13.483, elev:184 };
+const TZ = 'Europe/Rome';
+
+/* ===================== POMOŽNE FUNKCIJE ===================== */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const nf = (v, d=1) => { if(v==null || isNaN(v)) return '–'; const r = +Number(v).toFixed(d);      // brez »−0«
+  return (r === 0 ? 0 : r).toLocaleString('sl-SI',{minimumFractionDigits:d, maximumFractionDigits:d}); };
+const MONTHS = ['januar','februar','marec','april','maj','junij','julij','avgust','september','oktober','november','december'];
+const MON_S = ['jan','feb','mar','apr','maj','jun','jul','avg','sep','okt','nov','dec'];
+const DAYS_S = ['ned','pon','tor','sre','čet','pet','sob'];
+const fmtHM = d => pad(d.getHours())+':'+pad(d.getMinutes());
+const fmtDM = d => d.getDate()+'. '+(d.getMonth()+1)+'.';
+const fmtFull = d => DAYS_S[d.getDay()]+', '+fmtDM(d)+' ob '+fmtHM(d);
+const fmtDate = d => DAYS_S[d.getDay()]+', '+d.getDate()+'. '+(d.getMonth()+1)+'. '+d.getFullYear();
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+$('#today').textContent = fmtDate(new Date());
+
+/* ===================== GRAFI ===================== */
+function niceTicks(min, max, n=5){
+  if(min === max){ min -= 1; max += 1; }
+  const raw = (max-min)/n, mag = Math.pow(10, Math.floor(Math.log10(raw))), norm = raw/mag;
+  const step = (norm<1.5 ? 1 : norm<3 ? 2 : norm<7 ? 5 : 10) * mag;
+  const lo = Math.floor(min/step)*step, hi = Math.ceil(max/step)*step, t = [];
+  for(let v=lo; v<=hi+step/2; v+=step) t.push(+v.toFixed(8));
+  return {ticks:t, step};
+}
+function timeTicks(t0, t1){
+  const H = 3600e3, D = 24*H, span = t1-t0, out = [];
+  if(span <= 2.2*D){
+    const d = new Date(t0); d.setMinutes(0,0,0); d.setHours(Math.ceil(d.getHours()/6)*6);
+    for(let t=d.getTime(); t<=t1; t+=6*H){ if(t<t0) continue; const x=new Date(t);
+      out.push({t, label: x.getHours()===0 ? DAYS_S[x.getDay()]+' '+fmtDM(x) : pad(x.getHours())+':00'}); }
+  } else if(span <= 12*D){
+    const d = new Date(t0); d.setHours(0,0,0,0);
+    for(;;){ d.setDate(d.getDate()+1); if(d.getTime()>t1) break; out.push({t:d.getTime(), label:DAYS_S[d.getDay()]+' '+fmtDM(d)}); }
+  } else if(span <= 70*D){
+    const d = new Date(t0); d.setHours(0,0,0,0);
+    for(;;){ d.setDate(d.getDate()+7); if(d.getTime()>t1) break; out.push({t:d.getTime(), label:fmtDM(d)}); }
+  } else {
+    const d = new Date(t0); d.setHours(0,0,0,0); d.setDate(1);
+    for(;;){ d.setMonth(d.getMonth()+1); if(d.getTime()>t1) break; out.push({t:d.getTime(), label:MON_S[d.getMonth()]}); }
+  }
+  return out;
+}
+/* cfg: {kind:'line'|'bar', pts:[{x,y,tip}], unit, dec, refs:[{y,label}], fmtX, name, note}
+   line: x = čas v ms;  bar: x = oznaka pod stolpcem (lahko prazna), tip = besedilo v oblačku */
+function drawChart(host, cfg){
+  host._cfg = cfg;
+  if(!host._ro && 'ResizeObserver' in window){
+    host._ro = new ResizeObserver(() => { clearTimeout(host._t);
+      host._t = setTimeout(() => { if(host._cfg && host.clientWidth && host.clientWidth !== host._w) drawChart(host, host._cfg); }, 150); });
+    host._ro.observe(host);
+  }
+  const W = Math.max(280, host.clientWidth || 640), H = cfg.height || 250;
+  host._w = host.clientWidth;
+  const all = cfg.pts, pts = all.filter(p => p.y != null && !isNaN(p.y));
+  if(!pts.length){ host.innerHTML = '<p class="empty">Za to izbiro ni podatkov.</p>'; return; }
+  const dec = cfg.dec ?? 1, unit = cfg.unit || '', refs = cfg.refs || [];
+  const m = {l:48, r:14, t:14, b:30}, pw = W-m.l-m.r, ph = H-m.t-m.b;
+  let lo = Math.min(...pts.map(p=>p.y), ...refs.map(r=>r.y)), hi = Math.max(...pts.map(p=>p.y), ...refs.map(r=>r.y));
+  if(cfg.kind === 'bar'){ lo = Math.min(0, lo); hi = Math.max(hi, cfg.minTop ?? 1); }
+  const {ticks, step} = niceTicks(lo, hi, 5); lo = ticks[0]; hi = ticks[ticks.length-1];
+  const tdec = step >= 1 ? 0 : (step >= 0.1 ? 1 : 2);
+  const Y = v => m.t + ph*(1-(v-lo)/(hi-lo));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.name||'Graf')}">`;
+  for(const t of ticks){
+    s += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)" stroke-width="1"/>`;
+    s += `<text x="${m.l-8}" y="${Y(t)+4}" text-anchor="end">${nf(t,tdec)}</text>`;
+  }
+  let px;                       // piksel X za vsako točko iz `all`
+  if(cfg.kind === 'bar'){
+    const n = all.length, band = pw/n, bw = Math.max(1.5, Math.min(24, band-2));
+    px = all.map((_,i) => m.l + band*(i+.5));
+    const base = Y(Math.max(lo,0));
+    all.forEach((p,i) => { if(p.y==null || isNaN(p.y)) return;
+      const y = Y(p.y), h = Math.abs(base-y), r = Math.min(4, bw/2, h), x = px[i]-bw/2, e = y < base ? y+r : y-r;   // zaobljen je konec z vrednostjo
+      if(h < 0.5) return;
+      s += `<path class="bar" data-i="${i}" fill="var(--accent)" d="M${x},${base} V${e} Q${x},${y} ${x+r},${y} H${x+bw-r} Q${x+bw},${y} ${x+bw},${e} V${base} Z"/>`;
+    });
+    const every = Math.max(1, Math.ceil(n*58/pw));
+    all.forEach((p,i) => { if(p.x !== '' && p.x != null && i%every === 0) s += `<text x="${px[i]}" y="${H-9}" text-anchor="middle">${esc(p.x)}</text>`; });
+  } else {
+    const t0 = all[0].x, t1 = all[all.length-1].x, X = t => m.l + pw*(t-t0)/((t1-t0)||1);
+    px = all.map(p => X(p.x));
+    let tk = timeTicks(t0, t1); const every = Math.max(1, Math.ceil(tk.length*64/pw));
+    tk = tk.filter((_,i) => i%every === 0);
+    for(const k of tk){ const x = X(k.t);
+      s += `<line x1="${x}" x2="${x}" y1="${m.t+ph}" y2="${m.t+ph+4}" stroke="var(--axis)"/>`;
+      s += `<text x="${x}" y="${H-9}" text-anchor="middle">${esc(k.label)}</text>`; }
+    let d = '', pen = false;
+    all.forEach((p,i) => { if(p.y==null || isNaN(p.y)){ pen = false; return; }
+      d += (pen ? 'L' : 'M') + px[i].toFixed(1) + ',' + Y(p.y).toFixed(1); pen = true; });
+    s += `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
+  const baseY = (cfg.kind === 'bar' && lo < 0) ? Y(0) : m.t+ph;      // pri negativnih stolpcih je osnovnica na ničli
+  s += `<line x1="${m.l}" x2="${W-m.r}" y1="${baseY}" y2="${baseY}" stroke="var(--axis)" stroke-width="1"/>`;
+  for(const r of refs){
+    s += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(r.y)}" y2="${Y(r.y)}" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+    s += `<text x="${W-m.r-4}" y="${Y(r.y)-5}" text-anchor="end" style="paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">${esc(r.label)}</text>`;
+  }
+  s += `<g class="hov" style="display:none"><line y1="${m.t}" y2="${m.t+ph}" stroke="var(--axis)" stroke-width="1"/>` +
+       `<circle r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/></g>`;
+  s += `<rect class="hit" x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="transparent"/></svg><div class="tip"></div>`;
+  const label = p => cfg.kind === 'bar' ? (p.tip || p.x) : (cfg.fmtX ? cfg.fmtX(p.x) : fmtFull(new Date(p.x)));
+  // tabelarični pogled
+  s += `<details class="tbl"><summary>Prikaži kot tabelo</summary><div class="scroll"><table><thead><tr><th>${cfg.kind==='bar' ? 'Obdobje' : 'Čas'}</th>` +
+       `<th style="text-align:right">${esc(cfg.name||'Vrednost')}${unit ? ' ('+esc(unit)+')' : ''}</th></tr></thead><tbody>` +
+       pts.map(p => `<tr><td>${esc(label(p))}</td><td class="num">${nf(p.y,dec)}</td></tr>`).join('') + '</tbody></table></div></details>';
+  host.innerHTML = s;
+  const svg = $('svg', host), hov = $('.hov', host), tip = $('.tip', host), idx = all.map((p,i)=>i).filter(i => all[i].y!=null && !isNaN(all[i].y));
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), k = W/r.width, x = (ev.clientX-r.left)*k;
+    let best = idx[0], bd = Infinity; for(const i of idx){ const d = Math.abs(px[i]-x); if(d<bd){ bd=d; best=i; } }
+    const p = all[best], cx = px[best], cy = Y(p.y);
+    hov.style.display = ''; hov.firstChild.setAttribute('x1',cx); hov.firstChild.setAttribute('x2',cx);
+    const c = hov.lastChild; c.setAttribute('cx',cx); c.setAttribute('cy',cy); c.style.display = cfg.kind==='bar' ? 'none' : '';
+    if(cfg.kind==='bar') $$('.bar', svg).forEach(b => b.style.opacity = (+b.dataset.i === best) ? 1 : .45);
+    tip.innerHTML = `<b>${nf(p.y,dec)} ${esc(unit)}</b><span>${esc(label(p))}</span>`;
+    tip.style.display = 'block';
+    const tw = tip.offsetWidth, left = cx/k + 14;
+    tip.style.left = (left+tw > r.width ? cx/k - tw - 14 : left) + 'px';
+    tip.style.top = Math.max(0, cy/k - 20) + 'px';
+  };
+  const leave = () => { hov.style.display = 'none'; tip.style.display = 'none'; $$('.bar', svg).forEach(b => b.style.opacity = 1); };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', leave);
+}
+
+/* ===================== NETATMO ===================== */
+const NA_API = 'https://api.netatmo.com';
+const na = { demo: /[?&]demo\b/.test(location.search), station:null, refreshing:null };
+const naCfg = () => store.get('vp_netatmo');
+
+async function naToken(){
+  const c = naCfg(); if(!c) throw new Error('Postaja še ni povezana.');
+  if(c.access && c.exp > Date.now()+60000) return c.access;
+  if(!na.refreshing){
+    na.refreshing = (async () => {
+      const r = await fetch(NA_API+'/oauth2/token', {method:'POST', body:new URLSearchParams({
+        grant_type:'refresh_token', refresh_token:c.refresh, client_id:c.id, client_secret:c.secret })});
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok || !j.access_token) throw new Error('Netatmo je zavrnil ključe (' + (j.error_description || j.error || r.status) + '). Preveri nastavitve ali ustvari nov žeton.');
+      c.access = j.access_token; c.refresh = j.refresh_token || c.refresh; c.exp = Date.now() + (j.expires_in||10800)*1000;
+      store.set('vp_netatmo', c); return c.access;
+    })().finally(() => { na.refreshing = null; });
+  }
+  return na.refreshing;
+}
+async function naGet(path, params){
+  const tok = await naToken();
+  const r = await fetch(NA_API+path+'?'+new URLSearchParams(params||{}), {headers:{Authorization:'Bearer '+tok}});
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error('Netatmo: ' + ((j.error && j.error.message) || r.status));
+  return j.body;
+}
+/* vrne [{t(ms), v:[...]}] */
+async function naMeasure(dev, mod, scale, types, from, to){
+  if(na.demo) return demoMeasure(scale, types, from, to);
+  const p = {device_id:dev, scale, type:types.join(','), date_begin:Math.floor(from/1000), date_end:Math.floor(to/1000), optimize:'false', real_time:'true'};
+  if(mod) p.module_id = mod;
+  const body = await naGet('/api/getmeasure', p) || {};
+  return Object.keys(body).map(k => ({t:+k*1000, v:body[k]})).sort((a,b) => a.t-b.t);
+}
+
+const MOD_TYPE = {NAMain:'Notranji (glavni) modul', NAModule1:'Zunanji modul', NAModule2:'Vetromer', NAModule3:'Dežemer', NAModule4:'Dodatni notranji modul'};
+const TREND = {up:'↗ raste', down:'↘ pada', stable:'→ stabilno'};
+const windDir = a => a==null || a<0 ? '' : ['S','SV','V','JV','J','JZ','Z','SZ'][Math.round(a/45)%8];
+const hm = ts => ts ? fmtHM(new Date(ts*1000)) : '';
+const FIELDS = {
+  Temperature:{l:'Temperatura', u:'°C', d:1, sub:d => TREND[d.temp_trend]||''},
+  Humidity:{l:'Vlaga', u:'%', d:0},
+  min_temp:{l:'Najnižja danes', u:'°C', d:1, sub:d => d.date_min_temp ? 'ob '+hm(d.date_min_temp) : ''},
+  max_temp:{l:'Najvišja danes', u:'°C', d:1, sub:d => d.date_max_temp ? 'ob '+hm(d.date_max_temp) : ''},
+  Pressure:{l:'Zračni tlak', u:'hPa', d:1, sub:d => TREND[d.pressure_trend]||''},
+  AbsolutePressure:{l:'Absolutni tlak', u:'hPa', d:1},
+  CO2:{l:'CO₂', u:'ppm', d:0},
+  Noise:{l:'Hrup', u:'dB', d:0},
+  Rain:{l:'Dež trenutno', u:'mm', d:1},
+  sum_rain_1:{l:'Dež zadnjo uro', u:'mm', d:1},
+  sum_rain_24:{l:'Dež danes', u:'mm', d:1},
+  WindStrength:{l:'Veter', u:'km/h', d:0, sub:d => windDir(d.WindAngle)},
+  GustStrength:{l:'Sunki', u:'km/h', d:0, sub:d => windDir(d.GustAngle)},
+  max_wind_str:{l:'Najmočnejši sunek danes', u:'km/h', d:0, sub:d => [windDir(d.max_wind_angle), d.date_max_wind_str ? 'ob '+hm(d.date_max_wind_str) : ''].filter(Boolean).join(' · ')},
+  health_idx:{l:'Indeks kakovosti zraka', u:'', d:0}
+};
+const SKIP = new Set(['time_utc','date_min_temp','date_max_temp','date_max_wind_str','WindAngle','GustAngle','max_wind_angle','temp_trend','pressure_trend']);
+const MEASURES = {   // tip modula -> meritve za graf
+  Temperature:[{type:'Temperature', l:'Temperatura', u:'°C', d:1}],
+  Humidity:[{type:'Humidity', l:'Vlaga', u:'%', d:0}],
+  Pressure:[{type:'Pressure', l:'Zračni tlak', u:'hPa', d:1}],
+  CO2:[{type:'CO2', l:'CO₂', u:'ppm', d:0}],
+  Noise:[{type:'Noise', l:'Hrup', u:'dB', d:0}],
+  Rain:[{type:'sum_rain', l:'Padavine', u:'mm', d:1, bar:true}],
+  Wind:[{type:'WindStrength', l:'Veter', u:'km/h', d:0},{type:'GustStrength', l:'Sunki', u:'km/h', d:0}]
+};
+const RANGES = [ {ms:864e5, line:'30min', bar:'1hour'}, {ms:7*864e5, line:'1hour', bar:'3hours'},
+                 {ms:30*864e5, line:'3hours', bar:'1day'}, {ms:365*864e5, line:'1day', bar:'1month'} ];
+
+function stationSetupView(msg){
+  $('#st-chart-wrap').hidden = true; $('#st-refresh').hidden = true; $('#st-meta').textContent = 'Netatmo';
+  $('#st-body').innerHTML = (msg ? `<p class="err">${esc(msg)}</p>` : '') +
+    `<p>Postaja še ni povezana. Za prikaz meritev potrebuješ brezplačne ključe razvijalca Netatmo – nastavitev traja nekaj minut in jo opraviš samo enkrat.</p>
+     <div class="controls"><button class="btn primary" id="st-connect">Poveži postajo</button>
+     <button class="btn" id="st-demo">Pokaži primer z izmišljenimi podatki</button></div>`;
+  $('#st-connect').onclick = openSettings;
+  $('#st-demo').onclick = () => { na.demo = true; loadStation().then(renderHistory); };
+}
+async function loadStation(){
+  if(!na.demo && !naCfg()){ stationSetupView(); return; }
+  $('#st-meta').textContent = 'Nalagam …';
+  try{
+    const body = na.demo ? demoStation() : await naGet('/api/getstationsdata', {get_favorites:'false'});
+    if(!body || !body.devices || !body.devices.length) throw new Error('Na tem računu Netatmo ni nobene vremenske postaje.');
+    na.station = body; renderStation(body);
+  }catch(e){
+    if(na.station){ $('#st-meta').textContent = 'Osvežitev ni uspela: ' + e.message; }
+    else stationSetupView(e.message);
+  }
+}
+function tile(l, v, u, sub){
+  return `<div class="tile"><div class="l">${esc(l)}</div><div class="v">${esc(v)} <small>${esc(u||'')}</small></div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div>`;
+}
+function renderStation(body){
+  let html = na.demo ? '<p class="demo-banner">PRIMER – spodnje meritve so izmišljene in služijo samo za prikaz videza.</p>' : '';
+  const opts = [];
+  body.devices.forEach((dev, di) => {
+    const mods = [Object.assign({}, dev, {_main:true})].concat(dev.modules || []);
+    const out = mods.find(x => x.type==='NAModule1' && x.dashboard_data);
+    if(di === 0 && out){
+      const d = out.dashboard_data;
+      html += `<div class="hero"><div class="big">${nf(d.Temperature,1)}<small> °C</small></div>
+        <div class="side">Zunaj · <b>${esc(TREND[d.temp_trend]||'')}</b><br>
+        Danes najmanj <b>${nf(d.min_temp,1)} °C</b>${d.date_min_temp ? ' ob '+hm(d.date_min_temp) : ''},
+        največ <b>${nf(d.max_temp,1)} °C</b>${d.date_max_temp ? ' ob '+hm(d.date_max_temp) : ''}<br>
+        Vlaga <b>${nf(d.Humidity,0)} %</b> · izmerjeno ob ${hm(d.time_utc)}</div></div>`;
+    }
+    if(body.devices.length > 1) html += `<h3>${esc(dev.station_name || dev.home_name || 'Postaja '+(di+1))}</h3>`;
+    for(const mo of mods){
+      const d = mo.dashboard_data, st = [];
+      if(mo.battery_percent != null) st.push('baterija ' + mo.battery_percent + ' %');
+      if(d && d.time_utc) st.push('izmerjeno ob ' + hm(d.time_utc));
+      if(mo.reachable === false) st.push('modul ni dosegljiv');
+      html += `<div class="mod"><div class="mod-title"><b>${esc(mo.module_name || MOD_TYPE[mo.type] || mo.type)}</b>
+        <span>${esc([MOD_TYPE[mo.type]||mo.type].concat(st).join(' · '))}</span></div>`;
+      if(!d){ html += '<p class="empty">Ta modul trenutno ne pošilja podatkov.</p></div>'; }
+      else{
+        const keys = Object.keys(FIELDS).filter(k => k in d).concat(Object.keys(d).filter(k => !(k in FIELDS) && !SKIP.has(k)));
+        html += '<div class="tiles">' + keys.map(k => { const f = FIELDS[k];
+          return f ? tile(f.l, nf(d[k], f.d), f.u, f.sub ? f.sub(d) : '') : tile(k, typeof d[k]==='number' ? nf(d[k],1) : String(d[k]), '', ''); }).join('') + '</div></div>';
+      }
+      for(const t of (mo.data_type || [])) for(const me of (MEASURES[t] || []))
+        opts.push(Object.assign({dev:dev._id, mod:mo._main ? '' : mo._id, mname:mo.module_name || MOD_TYPE[mo.type] || '', mtype:mo.type}, me));
+    }
+  });
+  $('#st-body').innerHTML = html;
+  const dev0 = body.devices[0], place = dev0.place || {};
+  $('#st-meta').textContent = [dev0.station_name || dev0.home_name, place.city, place.altitude != null ? place.altitude+' m' : '', 'osveženo ob '+fmtHM(new Date())].filter(Boolean).join(' · ');
+  $('#st-refresh').hidden = false;
+  // izbirnik meritev
+  na.opts = opts;
+  const sel = $('#st-measure'), prev = sel.value;
+  sel.innerHTML = opts.map((o,i) => `<option value="${i}">${esc(o.mname+' – '+o.l)}</option>`).join('');
+  const def = opts.findIndex(o => o.mtype==='NAModule1' && o.type==='Temperature');
+  sel.value = (prev !== '' && opts[prev]) ? prev : String(Math.max(0, def));
+  $('#st-chart-wrap').hidden = !opts.length;
+  $('#st-chart-title').textContent = 'Potek meritev' + (na.demo ? ' (primer – izmišljeni podatki)' : '');
+  if(opts.length) loadStationChart();
+}
+async function loadStationChart(){
+  const o = na.opts[+$('#st-measure').value], rg = RANGES[+$('#st-range').value], host = $('#st-chart');
+  if(!o) return;
+  const scale = o.bar ? rg.bar : rg.line, to = Date.now(), from = to - rg.ms;
+  host.innerHTML = '<p class="empty">Nalagam …</p>';
+  try{
+    const rows = await naMeasure(o.dev, o.mod, scale, [o.type], from, to);
+    const daily = scale==='1day', monthly = scale==='1month';
+    const lbl = t => { const d = new Date(t); return monthly ? MON_S[d.getMonth()]+' '+d.getFullYear() : daily ? fmtDate(d) : fmtFull(d); };
+    const name = o.l + (na.demo ? ' – izmišljeni podatki' : '');
+    if(o.bar){
+      drawChart(host, {kind:'bar', unit:o.u, dec:o.d, name, pts:rows.map(r => { const d = new Date(r.t);
+        const x = monthly ? MON_S[d.getMonth()] : daily ? fmtDM(d) : (scale==='1hour' ? pad(d.getHours())+':00' : (d.getHours()<3 ? DAYS_S[d.getDay()]+' '+fmtDM(d) : ''));
+        return {x, y:r.v[0], tip:lbl(r.t)}; })});
+    } else {
+      drawChart(host, {kind:'line', unit:o.u, dec:o.d, name, fmtX:lbl, pts:rows.map(r => ({x:r.t, y:r.v[0]}))});
+    }
+  }catch(e){ host.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+$('#st-measure').onchange = loadStationChart;
+$('#st-range').onchange = loadStationChart;
+$('#st-refresh').onclick = loadStation;
+
+/* --- nastavitve --- */
+const dlg = $('#dlg');
+function openSettings(){ const c = naCfg() || {}; $('#na-id').value = c.id||''; $('#na-secret').value = c.secret||''; $('#na-refresh').value = c.refresh||''; dlg.showModal(); }
+$('#st-settings').onclick = openSettings;
+$('#na-cancel').onclick = () => dlg.close();
+$('#na-forget').onclick = () => { store.del('vp_netatmo'); na.station = null; dlg.close(); loadStation().then(renderHistory); };
+$('#na-save').onclick = () => {
+  const id = $('#na-id').value.trim(), secret = $('#na-secret').value.trim(), refresh = $('#na-refresh').value.trim();
+  if(!id || !secret || !refresh){ alert('Izpolni vsa tri polja.'); return; }
+  store.set('vp_netatmo', {id, secret, refresh}); na.demo = false; na.station = null; dlg.close(); loadStation(); renderHistory();
+};
+
+/* --- primer (izmišljeni podatki) --- */
+function demoTemp(t){ const d = new Date(t), doy = (t - new Date(d.getFullYear(),0,1))/864e5, h = d.getHours()+d.getMinutes()/60;
+  return 11.5 - 10*Math.cos((doy-20)/365*2*Math.PI) + 4*Math.sin((h-9)/24*2*Math.PI) + 2.5*Math.sin(t/864e5*1.7) + 1.2*Math.sin(t/864e5*5.3); }
+function demoStation(){
+  const now = Date.now(), ts = Math.floor(now/1000), T = demoTemp(now);
+  return {devices:[{ _id:'demo', station_name:'Primer postaje', type:'NAMain', module_name:'Dnevna soba', place:{city:'Pulfero', altitude:184},
+    data_type:['Temperature','CO2','Humidity','Noise','Pressure'],
+    dashboard_data:{time_utc:ts-240, Temperature:20.6, CO2:712, Humidity:48, Noise:38, Pressure:1018.4, AbsolutePressure:996.2, min_temp:19.1, max_temp:21.3,
+      date_min_temp:ts-21600, date_max_temp:ts-3600, temp_trend:'stable', pressure_trend:'up'},
+    modules:[
+      {_id:'demo1', type:'NAModule1', module_name:'Zunaj', data_type:['Temperature','Humidity'], battery_percent:78, reachable:true,
+        dashboard_data:{time_utc:ts-300, Temperature:+T.toFixed(1), Humidity:83, min_temp:+(T-4.2).toFixed(1), max_temp:+(T+1.9).toFixed(1), date_min_temp:ts-25200, date_max_temp:ts-5400, temp_trend:'down'}},
+      {_id:'demo3', type:'NAModule3', module_name:'Dežemer', data_type:['Rain'], battery_percent:64, reachable:true,
+        dashboard_data:{time_utc:ts-300, Rain:0, sum_rain_1:0.2, sum_rain_24:6.4}},
+      {_id:'demo2', type:'NAModule2', module_name:'Vetromer', data_type:['Wind'], battery_percent:91, reachable:true,
+        dashboard_data:{time_utc:ts-300, WindStrength:7, WindAngle:45, GustStrength:16, GustAngle:60, max_wind_str:29, max_wind_angle:40, date_max_wind_str:ts-14400}}
+    ]}]};
+}
+function demoMeasure(scale, types, from, to){
+  const step = {'30min':18e5,'1hour':36e5,'3hours':108e5,'1day':864e5,'1month':30.4*864e5}[scale], out = [];
+  for(let t = Math.ceil(from/step)*step; t <= to; t += step){
+    const k = Math.sin(t/864e5*2.1)+Math.sin(t/864e5*0.37);
+    out.push({t, v:types.map(ty => ty==='Temperature' ? +demoTemp(t).toFixed(1) : ty==='min_temp' ? +(demoTemp(t)-3.5).toFixed(1) : ty==='max_temp' ? +(demoTemp(t)+3.5).toFixed(1)
+      : ty==='sum_rain' ? +(Math.max(0,k-1.1)*step/36e5*1.4).toFixed(1) : ty==='Humidity' ? Math.round(72+14*Math.sin(t/864e5*2*Math.PI+2))
+      : ty==='Pressure' ? +(1015+8*Math.sin(t/864e5*0.9)).toFixed(1) : ty==='CO2' ? Math.round(650+180*Math.sin(t/864e5*2*Math.PI)) : ty==='Noise' ? Math.round(38+5*Math.sin(t/36e5))
+      : Math.round(Math.abs(9+7*k)))});
+  }
+  return out;
+}
+
+/* ===================== NAPOVED (Open-Meteo) ===================== */
+const MODELS = [['best_match','Open-Meteo (izbor)'],['ecmwf_ifs025','ECMWF IFS'],['icon_seamless','ICON (DWD)'],
+  ['gfs_seamless','GFS (NOAA)'],['meteofrance_seamless','Météo-France'],['italia_meteo_arpae_icon_2i','ICON-2I (ItaliaMeteo)']];
+const WMO = c => c==null ? ['',''] : c===0 ? ['☀️','jasno'] : c===1 ? ['🌤️','pretežno jasno'] : c===2 ? ['⛅','delno oblačno'] : c===3 ? ['☁️','oblačno']
+  : c<=48 ? ['🌫️','megla'] : c<=57 ? ['🌦️','rosenje'] : c<=67 ? ['🌧️','dež'] : c<=77 ? ['🌨️','sneg'] : c<=82 ? ['🌦️','plohe'] : c<=86 ? ['🌨️','snežne plohe'] : ['⛈️','nevihta'];
+const OM = 'https://api.open-meteo.com/v1/forecast?latitude='+PLACE.lat+'&longitude='+PLACE.lon+'&timezone='+encodeURIComponent(TZ);
+
+async function loadForecast(){
+  const host = $('#fc-body');
+  try{
+    const r = await fetch(OM+'&forecast_days=7&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&models='+MODELS.map(m=>m[0]).join(','));
+    if(!r.ok) throw new Error('strežnik je vrnil ' + r.status);
+    const D = (await r.json()).daily, days = D.time.map(t => new Date(t+'T12:00'));
+    let h = '<div class="scroll-x"><table class="fc"><thead><tr><th>Model</th>' + days.map(d => `<th style="text-align:center">${DAYS_S[d.getDay()]} ${fmtDM(d)}</th>`).join('') + '</tr></thead><tbody>';
+    for(const [id, name] of MODELS){
+      h += `<tr><th scope="row">${esc(name)}</th>`;
+      days.forEach((_, i) => {
+        const g = v => { const a = D[v+'_'+id]; return a ? a[i] : null; };
+        const tx = g('temperature_2m_max'), tn = g('temperature_2m_min'), p = g('precipitation_sum'), sn = g('snowfall_sum'), [ic, desc] = WMO(g('weather_code'));
+        if(tx == null && tn == null){ h += '<td class="p">–</td>'; return; }
+        h += `<td><div class="ic" title="${desc}" role="img" aria-label="${desc}">${ic}</div>
+          <div class="t"><b>${nf(tx,0)}°</b> <span>/ ${nf(tn,0)}°</span></div>
+          <div class="p${p>0 ? ' wet' : ''}">${p==null ? '–' : nf(p,1)+' mm'}${sn>0 ? ' · ❄ '+nf(sn,0)+' cm' : ''}</div></td>`;
+      });
+      h += '</tr>';
+    }
+    host.innerHTML = h + '</tbody></table></div>';
+    $('#fc-meta').textContent = 'osveženo ob ' + fmtHM(new Date());
+  }catch(e){ host.innerHTML = `<p class="err">Napovedi ni bilo mogoče naložiti (${esc(e.message)}). <button class="btn small" onclick="loadForecast()">Poskusi znova</button></p>`; }
+}
+async function loadFreezing(){
+  const host = $('#fz-chart');
+  try{
+    const r = await fetch(OM+'&forecast_days=7&hourly=freezing_level_height');
+    if(!r.ok) throw new Error('strežnik je vrnil ' + r.status);
+    const Hh = (await r.json()).hourly;
+    drawChart(host, {kind:'line', unit:'m', dec:0, name:'Ničta izoterma', height:280,
+      pts:Hh.time.map((t,i) => ({x:new Date(t).getTime(), y:Hh.freezing_level_height[i]})),
+      refs:[{y:1642, label:'Matajur 1642 m'}, {y:PLACE.elev, label:'Pulfero '+PLACE.elev+' m'}]});
+  }catch(e){ host.innerHTML = `<p class="err">Podatkov ni bilo mogoče naložiti (${esc(e.message)}).</p>`; }
+}
+// zavihki
+$('#fc-tabs').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-tab]'); if(!b) return;
+  $$('#fc-tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  $$('#napoved [data-panel]').forEach(p => { p.hidden = p.dataset.panel !== b.dataset.tab;
+    if(!p.hidden){ const f = $('iframe[data-src]', p); if(f && !f.src) f.src = f.dataset.src; } });
+});
+
+/* ===================== MODELSKE KARTE (Meteociel) ===================== */
+const MC = 'https://modeles16.meteociel.fr/modeles/gfs/';
+const MC_MODES = [[0,'Tlak in geopotencial 500 hPa'],[1,'Temperatura 850 hPa'],[9,'Temperatura 2 m'],[2,'Padavine'],[25,'Skupne padavine'],
+  [16,'Višina snega'],[3,'Ničta izoterma'],[14,'Veter 10 m'],[5,'Vetrovni stržen (jet stream)'],[13,'Temperatura 500 hPa'],
+  [12,'Odklon geopotenciala 500 hPa'],[11,'CAPE in LI'],[6,'ThetaE 850 hPa']];
+const MC_HOURS = []; for(let h=6; h<=192; h+=6) MC_HOURS.push(h); for(let h=204; h<=384; h+=12) MC_HOURS.push(h);
+const mc = {timer:null};
+function mcInit(){
+  $('#mc-mode').innerHTML = MC_MODES.map(([v,l]) => `<option value="${v}">${l}</option>`).join('');
+  // zadnji teki: GFS je na voljo približno 5 ur po začetku teka
+  const runs = [['', 'zadnji razpoložljivi']], d = new Date(Date.now() - 5*36e5);
+  d.setUTCMinutes(0,0,0); d.setUTCHours(Math.floor(d.getUTCHours()/6)*6);
+  for(let i=0; i<8; i++){ const id = d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+pad(d.getUTCHours());
+    runs.push([id, d.getUTCDate()+'. '+(d.getUTCMonth()+1)+'. ob '+pad(d.getUTCHours())+' UTC']); d.setUTCHours(d.getUTCHours()-6); }
+  $('#mc-run').innerHTML = runs.map(([v,l]) => `<option value="${v}">${l}</option>`).join('');
+  const sl = $('#mc-hour'); sl.max = MC_HOURS.length-1; sl.value = 3;
+  const img = $('#mc-img');
+  img.onload = () => { img.hidden = false; $('#mc-msg').hidden = true; };
+  img.onerror = () => { img.hidden = true; $('#mc-msg').hidden = false; mcStop(); };
+  sl.oninput = mcShow; $('#mc-mode').onchange = mcShow; $('#mc-run').onchange = mcShow;
+  $('#mc-prev').onclick = () => mcStep(-1); $('#mc-next').onclick = () => mcStep(1);
+  $('#mc-play').onclick = () => mc.timer ? mcStop() : mcPlay();
+  mcShow();
+}
+function mcUrl(i){ const run = $('#mc-run').value, f = 'gfs-'+$('#mc-mode').value+'-'+MC_HOURS[i]+'.png';
+  return run ? MC+'runs/'+run+'/'+f : MC+'run/'+f+'?'+Math.floor(Date.now()/18e5); }
+function mcShow(){
+  const i = +$('#mc-hour').value, h = MC_HOURS[i], run = $('#mc-run').value;
+  let txt = '+' + h + ' h';
+  if(run){ const v = new Date(Date.UTC(+run.slice(0,4), +run.slice(4,6)-1, +run.slice(6,8), +run.slice(8,10)) + h*36e5); txt += ' · ' + DAYS_S[v.getDay()] + ' ' + fmtDM(v) + ' ' + fmtHM(v); }
+  $('#mc-out').textContent = txt;
+  $('#mc-img').src = mcUrl(i);
+  if(i+1 < MC_HOURS.length){ const pre = new Image(); pre.src = mcUrl(i+1); }   // prednaloži naslednjo
+}
+function mcStep(n){ const sl = $('#mc-hour'), L = MC_HOURS.length; sl.value = ((+sl.value + n) % L + L) % L; mcShow(); }
+function mcPlay(){ $('#mc-play').textContent = '❚❚ Ustavi'; mc.timer = setInterval(() => mcStep(1), 800); }
+function mcStop(){ clearInterval(mc.timer); mc.timer = null; $('#mc-play').textContent = '▶ Animacija'; }
+
+/* ===================== NA TA DAN ===================== */
+const hist = { data: store.get('vp_hist'), sel:new Date(2024, new Date().getMonth(), new Date().getDate()), naReq:0 };   // 2024 = prestopno leto
+
+function parseDate(s){
+  s = String(s).trim(); let m;
+  if((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return valid(+m[1], +m[2], +m[3]);
+  if((m = s.match(/^(\d{1,2})\s*[.\/-]\s*(\d{1,2})\s*[.\/-]\s*(\d{2,4})\.?(\s|$)/))){ let y = +m[3]; if(y < 100) y += y > 50 ? 1900 : 2000; return valid(y, +m[2], +m[1]); }
+  return null;
+  function valid(y, mo, d){ const t = new Date(y, mo-1, d); return (t.getFullYear()===y && t.getMonth()===mo-1 && t.getDate()===d) ? y+'-'+pad(mo)+'-'+pad(d) : null; }
+}
+function parseDelimited(text){
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/).find(l => l.trim()) || '';
+  const delim = first.includes('\t') ? '\t' : (first.split(';').length >= first.split(',').length && first.includes(';') ? ';' : ',');
+  const rows = []; let row = [], cur = '', q = false;
+  for(let i=0; i<text.length; i++){ const c = text[i];
+    if(q){ if(c === '"'){ if(text[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += c; }
+    else if(c === '"' && cur === '') q = true;
+    else if(c === delim){ row.push(cur); cur = ''; }
+    else if(c === '\n'){ row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if(c !== '\r') cur += c;
+  }
+  if(cur !== '' || row.length){ row.push(cur); rows.push(row); }
+  return rows.map(r => r.map(c => c.trim())).filter(r => r.some(c => c !== ''));
+}
+function buildHist(rows){
+  if(!rows.length) throw new Error('Ni podatkov.');
+  const hasHeader = !rows[0].some(c => parseDate(c));
+  const probe = rows[hasHeader ? 1 : 0]; if(!probe) throw new Error('Najdena je samo naslovna vrstica.');
+  const dc = probe.findIndex(c => parseDate(c)); if(dc < 0) throw new Error('V prvi vrstici s podatki ne najdem datuma (npr. 12.12.2015).');
+  const width = Math.max(...rows.map(r => r.length));
+  const cols = []; for(let i=0; i<width; i++) if(i !== dc) cols.push(hasHeader && rows[0][i] ? rows[0][i] : 'Stolpec '+(cols.length+1));
+  const out = []; let bad = 0;
+  for(const r of rows.slice(hasHeader ? 1 : 0)){ const iso = parseDate(r[dc] || ''); if(!iso){ bad++; continue; }
+    const v = []; for(let i=0; i<width; i++) if(i !== dc) v.push(r[i] || ''); out.push([iso].concat(v)); }
+  if(!out.length) throw new Error('Nobena vrstica nima veljavnega datuma.');
+  return {cols, rows:out, bad};
+}
+function importText(text){
+  const msg = $('#h-import-msg');
+  try{
+    const nu = buildHist(parseDelimited(text)), old = hist.data;
+    let merged = nu.rows, info = '';
+    if(old && old.rows.length){
+      if(JSON.stringify(old.cols) === JSON.stringify(nu.cols)){
+        const map = new Map(old.rows.map(r => [r[0], r])); nu.rows.forEach(r => map.set(r[0], r)); merged = [...map.values()];
+        info = ' Dodano k obstoječim zapisom (isti datum je prepisan).';
+      } else if(!confirm('Stolpci se razlikujejo od že shranjenih. Zamenjam vse obstoječe zapise z novimi?')) return;
+    }
+    merged.sort((a,b) => a[0] < b[0] ? -1 : 1);
+    hist.data = {cols:nu.cols, rows:merged};
+    if(!store.set('vp_hist', hist.data)) throw new Error('Brskalnik ni dovolil shranjevanja (premalo prostora?).');
+    const yrs = merged.map(r => +r[0].slice(0,4));
+    msg.textContent = `Uvoženih ${nu.rows.length} vrstic` + (nu.bad ? `, preskočenih ${nu.bad} brez veljavnega datuma` : '') + `. Skupaj ${merged.length} zapisov, ${Math.min(...yrs)}–${Math.max(...yrs)}.` + info;
+    $('#h-paste').value = ''; renderHistory();
+  }catch(e){ msg.textContent = 'Uvoz ni uspel: ' + e.message; }
+}
+const toNum = s => { s = String(s).trim().replace(/\s/g,'').replace(',', '.'); return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : null; };
+
+function renderHistory(){
+  const d = hist.sel, mm = pad(d.getMonth()+1), dd = pad(d.getDate());
+  $('#h-day').value = d.getDate(); $('#h-month').value = d.getMonth();
+  $('#h-title').textContent = d.getDate() + '. ' + MONTHS[d.getMonth()];
+  const H = hist.data, body = $('#h-body');
+  $('#h-chart-wrap').hidden = true;
+  if(!H || !H.rows.length){
+    $('#h-meta').textContent = '';
+    body.innerHTML = '<p class="empty">Ni še uvoženih zapisov. Odpri »Uvoz in urejanje zapisov« spodaj in prilepi svoje podatke.</p>';
+  } else {
+    const yrs = H.rows.map(r => +r[0].slice(0,4));
+    $('#h-meta').textContent = H.rows.length + ' zapisov · ' + Math.min(...yrs) + '–' + Math.max(...yrs);
+    const rows = H.rows.filter(r => r[0].slice(5) === mm+'-'+dd).sort((a,b) => a[0] < b[0] ? 1 : -1);
+    if(!rows.length) body.innerHTML = '<p class="empty">Za ta dan ni nobenega zapisa.</p>';
+    else{
+      const numCol = H.cols.map((_,i) => rows.every(r => r[i+1] === '' || toNum(r[i+1]) != null) && rows.some(r => r[i+1] !== ''));
+      body.innerHTML = '<div class="scroll-x"><table><thead><tr><th>Leto</th>' + H.cols.map((c,i) => `<th${numCol[i] ? ' style="text-align:right"' : ''}>${esc(c)}</th>`).join('') + '</tr></thead><tbody>' +
+        rows.map(r => `<tr><td><b>${r[0].slice(0,4)}</b></td>` + H.cols.map((_,i) => `<td${numCol[i] ? ' class="num"' : ''}>${esc(r[i+1] || '')}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+      const numeric = H.cols.map((c,i) => ({c,i})).filter(o => numCol[o.i] && rows.filter(r => toNum(r[o.i+1]) != null).length >= 2);
+      if(numeric.length){
+        const sel = $('#h-col'), prev = sel.value;
+        sel.innerHTML = numeric.map(o => `<option value="${o.i}">${esc(o.c)}</option>`).join('');
+        if(numeric.some(o => String(o.i) === prev)) sel.value = prev;
+        $('#h-chart-wrap').hidden = false;
+        const ci = +sel.value, asc = rows.slice().reverse();
+        drawChart($('#h-chart'), {kind:'bar', name:H.cols[ci], dec:1, height:220, minTop:0,
+          pts:asc.map(r => ({x:r[0].slice(0,4), y:toNum(r[ci+1]), tip:d.getDate()+'. '+(d.getMonth()+1)+'. '+r[0].slice(0,4)}))});
+      }
+    }
+  }
+  renderNaHistory();
+}
+/* isti dan v prejšnjih letih iz arhiva postaje Netatmo */
+async function renderNaHistory(){
+  const wrap = $('#h-na-wrap'), host = $('#h-na'), req = ++hist.naReq;
+  if(!na.demo && !naCfg()){ wrap.hidden = true; return; }
+  if(!na.station){ wrap.hidden = true; return; }
+  wrap.hidden = false; host.innerHTML = '<p class="empty">Iščem v arhivu postaje …</p>';
+  const dev = na.station.devices[0], mods = dev.modules || [], out = mods.find(x => x.type==='NAModule1'), rain = mods.find(x => x.type==='NAModule3');
+  if(!out){ host.innerHTML = '<p class="empty">Postaja nima zunanjega modula.</p>'; return; }
+  const now = new Date(), rows = []; let emptyRun = 0;
+  try{
+    for(let y = now.getFullYear(); y >= now.getFullYear()-15 && emptyRun < 3; y--){
+      const day = new Date(y, hist.sel.getMonth(), hist.sel.getDate());
+      if(day.getMonth() !== hist.sel.getMonth() || day > now) continue;          // 29. 2. v neprestopnem letu / prihodnost
+      const from = day.getTime(), to = from + 864e5 - 1000;
+      const [t, r] = await Promise.all([ naMeasure(dev._id, out._id, '1day', ['min_temp','max_temp'], from, to),
+        rain ? naMeasure(dev._id, rain._id, '1day', ['sum_rain'], from, to) : Promise.resolve([]) ]);
+      if(req !== hist.naReq) return;
+      if(!t.length && !r.length){ if(rows.length) emptyRun++; if(!rows.length && y < now.getFullYear()-3) break; continue; }
+      emptyRun = 0;
+      rows.push({y, tn:t[0] ? t[0].v[0] : null, tx:t[0] ? t[0].v[1] : null, rr:r[0] ? r[0].v[0] : null});
+    }
+    if(!rows.length){ host.innerHTML = '<p class="empty">Postaja za ta dan nima shranjenih meritev.</p>'; return; }
+    host.innerHTML = (na.demo ? '<p class="demo-banner">PRIMER – izmišljeni podatki.</p>' : '') +
+      '<div class="scroll-x"><table><thead><tr><th>Leto</th><th style="text-align:right">Najnižja °C</th><th style="text-align:right">Najvišja °C</th>' +
+      (rain ? '<th style="text-align:right">Padavine mm</th>' : '') + '</tr></thead><tbody>' +
+      rows.map(r => `<tr><td><b>${r.y}</b></td><td class="num">${nf(r.tn,1)}</td><td class="num">${nf(r.tx,1)}</td>${rain ? `<td class="num">${nf(r.rr,1)}</td>` : ''}</tr>`).join('') + '</tbody></table></div>';
+  }catch(e){ if(req === hist.naReq) host.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+function histInit(){
+  $('#h-day').innerHTML = Array.from({length:31}, (_,i) => `<option value="${i+1}">${i+1}.</option>`).join('');
+  $('#h-month').innerHTML = MONTHS.map((m,i) => `<option value="${i}">${m}</option>`).join('');
+  const setSel = (mo, day) => { const t = new Date(2024, mo, day); hist.sel = t.getMonth() === mo ? t : new Date(2024, mo+1, 0); renderHistory(); };
+  $('#h-day').onchange = () => setSel(hist.sel.getMonth(), +$('#h-day').value);
+  $('#h-month').onchange = () => setSel(+$('#h-month').value, hist.sel.getDate());
+  const shift = n => { const t = new Date(hist.sel); t.setDate(t.getDate()+n); hist.sel = new Date(2024, t.getMonth(), t.getDate()); renderHistory(); };
+  $('#h-prev').onclick = () => shift(-1); $('#h-next').onclick = () => shift(1);
+  $('#h-today').onclick = () => { const n = new Date(); setSel(n.getMonth(), n.getDate()); };
+  $('#h-col').onchange = renderHistory;
+  $('#h-do-import').onclick = () => { const t = $('#h-paste').value; if(t.trim()) importText(t); else $('#h-import-msg').textContent = 'Najprej prilepi podatke v polje.'; };
+  $('#h-file').onchange = ev => { const f = ev.target.files[0]; if(!f) return; const rd = new FileReader(); rd.onload = () => importText(String(rd.result)); rd.readAsText(f); ev.target.value = ''; };
+  $('#h-export').onclick = () => { const H = hist.data; if(!H || !H.rows.length){ $('#h-import-msg').textContent = 'Ni zapisov za izvoz.'; return; }
+    const q = s => /[";\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+    const csv = '﻿' + [['Datum'].concat(H.cols)].concat(H.rows.map(r => [r[0].slice(8)+'.'+r[0].slice(5,7)+'.'+r[0].slice(0,4)].concat(r.slice(1)))).map(r => r.map(q).join(';')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = 'vreme-zapisi.csv'; a.click(); URL.revokeObjectURL(a.href); };
+  $('#h-clear').onclick = () => { if(hist.data && confirm('Res izbrišem vse uvožene zapise iz tega brskalnika? Tega ni mogoče razveljaviti.')){ hist.data = null; store.del('vp_hist'); $('#h-import-msg').textContent = 'Zapisi so izbrisani.'; renderHistory(); } };
+  renderHistory();
+  // če stran gostuje na spletu in je zraven datoteka zgodovina.csv, jo naloži samodejno
+  if(!hist.data && location.protocol.startsWith('http'))
+    fetch('zgodovina.csv').then(r => r.ok ? r.text() : null).then(t => { if(t && !hist.data){ const b = buildHist(parseDelimited(t)); hist.data = {cols:b.cols, rows:b.rows.sort((a,c) => a[0] < c[0] ? -1 : 1)}; renderHistory(); } }).catch(() => {});
+}
+
+/* ===================== NAMESTITEV KOT APLIKACIJA ===================== */
+(function(){
+  const online = location.protocol.startsWith('http');        // deluje samo, ko stran gostuje na spletu (npr. GitHub Pages)
+  if(online && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  const btn = $('#install'), help = $('#dlg-install'); let offer = null;
+  $('#install-close').onclick = () => help.close();
+  if(!online || matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;   // že nameščeno
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; btn.hidden = false; });
+  window.addEventListener('appinstalled', () => { offer = null; btn.hidden = true; });
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if(ios) btn.hidden = false;                                 // iOS nima samodejnega okna – pokažemo navodila
+  btn.onclick = async () => {
+    if(!offer){ help.showModal(); return; }
+    offer.prompt(); await offer.userChoice; offer = null; btn.hidden = true;
+  };
+})();
+
+/* ===================== ZAGON ===================== */
+mcInit();
+histInit();
+loadForecast();
+loadFreezing();
+loadStation().then(renderNaHistory);
+setInterval(() => { if(na.demo || naCfg()) loadStation(); }, 10*60e3);
+setInterval(() => { loadForecast(); loadFreezing(); }, 60*60e3);
+</script>
+</body>
+</html>
